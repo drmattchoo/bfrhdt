@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFR-HDT Visit 2 timer v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical bench tool, calm, read at arm's length during a session
+   IDEA: the lab's step clock taped beside the tilt table
+   PICTURE: one huge countdown for the current step, angle shown as a tilting bar
+   COLOUR and TYPE: white or deep ink, one signal orange, red only for stop rules; IBM Plex Sans, tabular digits
+   LAYOUT: clock card first, then the full step list, then stop criteria */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--card:light-dark(#f4f4f2,#171b22);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#dcdcd8,#2a303a);--acc:light-dark(#d9480f,#ff7a3d);--accsoft:light-dark(#fff0e8,#2b1a12);--red:light-dark(#c92a2a,#ff6b6b);--redsoft:light-dark(#fff0f0,#2a1414);--ok:light-dark(#1c6e4f,#5fd3a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.top h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;text-wrap:balance}
+.top p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.sess{display:flex;gap:14px;font-size:14px;color:var(--mute)}
+.sess b{color:var(--ink);font-size:16px}
+</style>
+<header class="top">
+  <div>
+    <h1>Visit 2 · AOP mapping across tilt angles</h1>
+    <p>BFR-HDT (HE691576) · protocol V3.0 · guidance only · step times logged per participant for Moxy, kept on this device</p>
+  </div>
+  <div class="sess"><span>Elapsed <b class="num" id="sElapsed">0:00</b></span><span>Est. finish <b class="num" id="sEnd">–</b></span></div>
+</header>
+
+<style>
+.clock{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px 20px;align-items:center}
+.clock .meta{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.tag{background:var(--accsoft);color:var(--acc);border-radius:999px;padding:2px 10px;font-weight:600}
+.clock h2{grid-column:1/-1;margin:0;font-size:clamp(22px,4.4vw,32px);line-height:1.15;text-wrap:balance}
+.big{font-size:clamp(72px,19vw,150px);font-weight:600;line-height:1;letter-spacing:-.02em}
+.big.over{color:var(--red)}.big.idle{color:var(--mute)}
+.sub{font-size:14px;color:var(--mute);min-height:21px}
+.tilt{width:120px;height:120px}
+.bar{grid-column:1/-1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s linear}
+.ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ctrl .go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;min-width:120px}
+.ctrl .nx{font-weight:600}
+.do{grid-column:1/-1;margin:8px 0 0;padding-left:20px}
+.do li{margin:4px 0}
+.alert{grid-column:1/-1;border-radius:12px;padding:10px 14px;font-weight:600;display:none}
+.alert.on{display:block}
+.alert.bp{background:var(--accsoft);color:var(--acc)}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin:10px 2px 0;font-size:14px;color:var(--mute)}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
+.opts input{width:20px;min-height:20px}
+@media(max-width:600px){.clock{grid-template-columns:minmax(0,1fr) 84px}.tilt{width:84px;height:84px}.ctrl button{flex:1 1 40%}}
+</style>
+<section class="clock" aria-live="polite">
+  <div class="meta"><span class="tag" id="cPhase">Setup</span><span id="cIdx">Step 1</span><span id="cKind"></span></div>
+  <h2 id="cTitle">Pre-visit checks</h2>
+  <div>
+    <div class="big num idle" id="cTime">–</div>
+    <div class="sub" id="cSub"></div>
+  </div>
+  <svg class="tilt" id="cTilt" viewBox="-60 -60 120 120" aria-label="Table angle"></svg>
+  <div class="bar"><i id="cBar"></i></div>
+  <div class="alert bp" id="bpAlert"></div>
+  <ul class="do" id="cDo"></ul>
+  <div class="ctrl">
+    <button class="go" id="bGo">Start</button>
+    <button class="nx" id="bNext">Next step</button>
+    <button id="bBack">Back</button>
+    <button id="bPlus">+1 min</button>
+    <button id="bReset">Restart step</button>
+    <button id="bMark">Stamp now</button>
+  </div>
+</section>
+<div class="opts">
+  <label><input type="checkbox" id="oAuto"> Auto-start the next timed step</label>
+  <label><input type="checkbox" id="oSound" checked> Sound and vibration</label>
+  <label for="pid">Participant code <input id="pid" type="text" autocomplete="off" placeholder="e.g. P01" style="width:120px;min-height:44px"></label>
+  <button id="bNew">New participant</button>
+</div>
+
+<style>
+.log{margin-top:28px}
+.log h3{font-size:20px;margin:0 0 4px}
+.log p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.logbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.logbox{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.logbox table{width:100%;border-collapse:collapse;font-size:14px}
+.logbox th,.logbox td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.logbox th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--bg)}
+.logbox .ev{color:var(--acc);font-weight:600;white-space:nowrap}
+.logbox .empty{color:var(--mute);padding:12px}
+#logMsg{font-size:14px;color:var(--ok);align-self:center}
+.plist{margin-top:14px;border:1px solid var(--line);border-radius:12px}
+.prow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow b{min-width:5em}.prow span{color:var(--mute);font-size:14px;flex:1 1 12em}
+.plist .empty{color:var(--mute);padding:12px}
+.danger{color:var(--red)}
+</style>
+<section class="log">
+  <h3>Time stamps for Moxy</h3>
+  <p>Logged automatically when a step starts, pauses, resumes, hits zero and ends, under the participant code above. Times are this device's clock to the second. Saved in this browser on this device only, so a reload keeps them; download each participant's .csv as your backup.</p>
+  <div class="logbar">
+    <button id="bDl">Download .csv · <span id="dlWho">this participant</span></button>
+    <button id="bCopy">Copy as CSV</button>
+    <button id="bCopyT">Copy for spreadsheet</button>
+    <span id="logMsg" role="status"></span>
+  </div>
+  <div class="logbox"><table><thead><tr><th>Time</th><th>Step</th><th>Event</th></tr></thead><tbody id="logBody"></tbody></table></div>
+  <div class="plist" id="plist"></div>
+  <div class="logbar" style="margin-top:10px">
+    <button id="bDlAll">Download all participants .csv</button>
+    <button id="bClear" class="danger">Clear all saved logs</button>
+  </div>
+</section>
+
+<style>
+.list{margin-top:28px}
+.list h3,.stop h3{font-size:20px;margin:0 0 8px}
+.grp{font-size:13px;color:var(--mute);font-weight:600;margin:16px 0 4px}
+.st{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:8px 4px}
+.st .d{color:var(--mute);font-size:14px}
+.st .t{font-size:15px}
+.st.done .t{color:var(--mute);text-decoration:line-through}
+.st.cur{background:var(--accsoft);border-radius:10px}
+.st.cur .t{font-weight:600}
+.st .k{font-size:13px;color:var(--mute)}
+</style>
+<section class="list">
+  <h3>All steps</h3>
+  <div id="list"></div>
+</section>
+
+<style>
+.stop{margin-top:28px;background:var(--redsoft);border-radius:16px;padding:16px 18px}
+.stop h3{color:var(--red)}
+.stop ul{margin:0;padding-left:20px}.stop li{margin:4px 0}
+.stop p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+</style>
+<section class="stop">
+  <h3>Stop now and release the cuff if</h3>
+  <ul>
+    <li>SpO₂ below 92% at rest, or below 88% during testing</li>
+    <li>BP at or above 160/100 before testing, or 180/110 during testing</li>
+    <li>HR above 90% of age-predicted max (220 − age)</li>
+    <li>Pain 7 or more out of 10, or any pain the participant calls intolerable</li>
+    <li>Any of the six Ps: numbness or tingling, pallor, pulselessness, loss of motor function, cold limb</li>
+    <li>Chest pain, severe dizziness, nausea or fainting</li>
+    <li>The participant asks to stop, no reason needed</li>
+  </ul>
+  <p>At −6°: BP every 5 min and continuous pulse oximetry. Return the table to horizontal at once if needed. Motion sickness bag at the bedside.</p>
+</section>
+
+</div>
+
+<script>
+{
+const A=[45,22.5,9.5,0,-6];
+const S=[];
+S.push({ph:'Setup',t:'Pre-visit checks',sec:0,ang:null,kind:'check',do:['Fasted 2 h, no strenuous exercise for 24 h, no caffeine today','Feels well today, not acutely unwell','Resting BP, HR and SpO₂ within the stop limits below']});
+S.push({ph:'Setup',t:'Fit NIRS over vastus lateralis, participant upright',sec:0,ang:45,kind:'set',do:['Start the NIRS recording']});
+S.push({ph:'Setup',t:'Resting NIRS baseline, upright',sec:600,ang:45,kind:'timer',do:['Quiet rest, record continuously']});
+S.push({ph:'Setup',t:'Apply large adult thigh cuff',sec:0,ang:45,kind:'set',do:['Most proximal thigh, near the inguinal crease','Same cuff for every AOP measurement']});
+A.forEach((a,i)=>{
+  const n=(a>0?'+':a<0?'−':'')+Math.abs(a)+'°',hd=a<0,ph='Angle '+(i+1)+' of 5 · '+n;
+  S.push({ph,t:'Tilt to '+n+', cardiovascular stabilisation',sec:720,ang:a,kind:'timer',hd,bpStart:hd,do:['Move the table slowly','No measurement during stabilisation'].concat(hd?['BP every 5 min from now, SpO₂ continuous']:[])});
+  S.push({ph,t:n+' · AOP by Doppler',sec:0,ang:a,kind:'aop',hd,do:['Inflate the thigh cuff until the arterial signal disappears','Read that pressure as 100% AOP','Deflate immediately']});
+  S.push({ph,t:n+' · Rest before passive inflation',sec:120,ang:a,kind:'timer',hd,do:['Cuff deflated, set the 60% value ready']});
+  S.push({ph,t:n+' · Cuff at 60% AOP, hold',sec:180,ang:a,kind:'timer',hd,warn:60,do:['SmO₂ recording continuous','Keep the final-minute SmO₂ value','Ask about pain and tingling']});
+  S.push({ph,t:n+' · Deflate, recovery',sec:300,ang:a,kind:'timer',hd,do:['Cuff fully deflated'].concat(i<4?['Next: tilt to the next angle']:['Next: return the table to 0°'])});
+});
+S.push({ph:'After tilt',t:'Table back to 0°, supine rest',sec:600,ang:0,kind:'timer',bpEnd:true,do:['BP every 5 min no longer needed once horizontal']});
+S.push({ph:'1RM',t:'Warm-up set, 10 reps at a light self-selected load',sec:0,ang:null,kind:'set',do:['Bilateral knee extension']});
+S.push({ph:'1RM',t:'Rest',sec:120,ang:null,kind:'timer',do:['Set a moderately challenging load for the test set']});
+S.push({ph:'1RM',t:'Test set to volitional fatigue, target 8–15 reps',sec:0,ang:null,kind:'rm',do:['Count reps to fatigue','Epley: load × (1 + reps/30)']});
+S.push({ph:'Finish',t:'Close the visit',sec:0,ang:null,kind:'set',do:['Check the participant is well, remove equipment','Pay 500 THB compensation','Confirm the date of the next visit (≥ 48 h, same time of day)']});
+
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),r=s%60;return m+':'+String(r).padStart(2,'0')};
+let cur=0,run=false,endAt=0,remain=0,swStart=0,swAcc=0,done=new Set(),visit0=0,bp0=null,bpLast=0,warned=false,ended=false,ac=null;
+
+function beep(n=1,f=880){
+  if(!$('oSound').checked)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.35;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)}}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(n>1?[200,120,200,120,200]:200)}catch(e){}
+}
+let lock=null;async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&visit0)wake()});
+
+function tiltSvg(a){
+  const g='<line x1="-52" y1="44" x2="52" y2="44" stroke="var(--line)" stroke-width="3"/>';
+  if(a===null)return g+'<text x="0" y="6" text-anchor="middle" font-size="18" fill="var(--mute)">chair</text>';
+  const r=-a*Math.PI/180,x=Math.cos(r)*42,y=Math.sin(r)*42;
+  return g+'<line x1="0" y1="44" x2="0" y2="10" stroke="var(--line)" stroke-width="4"/>'+
+  `<line x1="${-x}" y1="${10-y}" x2="${x}" y2="${10+y}" stroke="var(--acc)" stroke-width="8" stroke-linecap="round"/>`+
+  `<circle cx="${-x*1.05}" cy="${10-y*1.05-9}" r="7" fill="var(--ink)"/>`+
+  `<text x="0" y="-36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--ink)">${a>0?'+':a<0?'−':''}${Math.abs(a)}°</text>`;
+}
+function remainingPlan(){let s=0;for(let i=cur;i<S.length;i++){if(i===cur&&S[i].sec)s+=Math.max(0,remain);else s+=S[i].sec||60}return s}
+
+function load(i,autostart){
+  cur=Math.max(0,Math.min(S.length-1,i));const s=S[cur];
+  run=false;remain=s.sec;swAcc=0;swStart=0;warned=false;ended=false;begun=false;
+  if(s.bpStart&&bp0===null){bp0=Date.now();bpLast=0}
+  if(s.bpEnd){bp0=null}
+  $('cPhase').textContent=s.ph;$('cIdx').textContent='Step '+(cur+1)+' of '+S.length;
+  $('cKind').textContent=s.sec?'countdown '+fmt(s.sec):'stopwatch';
+  $('cTitle').textContent=s.t;
+  $('cDo').innerHTML=s.do.map(x=>'<li>'+x+'</li>').join('');
+  $('cTilt').innerHTML=tiltSvg(s.ang);
+  $('bPlus').hidden=!s.sec;
+  if(autostart)start();
+  render();
+}
+let LOG=[],begun=false;
+const p2=n=>String(n).padStart(2,'0');
+const hms=d=>p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='bfrhdt_v2_timestamps';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.log))LOG=s.log;if(s&&s.pid)$('pid').value=s.pid}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({log:LOG,pid:$('pid').value}))}catch(e){}}
+const pidNow=()=>$('pid').value.trim()||'unlabelled';
+const rowsOf=p=>LOG.filter(r=>r.pid===p);
+function msg(t,ms=3000){const m=$('logMsg');m.textContent=t;clearTimeout(msg.h);msg.h=setTimeout(()=>m.textContent='',ms)}
+function stamp(ev,i=cur){const s=S[i];LOG.push({pid:pidNow(),d:Date.now(),n:i+1,ph:s.ph,t:s.t,ev});persist();renderLog()}
+function renderLog(){
+  const p=pidNow(),R=rowsOf(p);
+  $('dlWho').textContent=p;
+  $('logBody').innerHTML=R.length?R.slice().reverse().map(r=>`<tr><td class="num">${hms(new Date(r.d))}</td><td>${r.n}. ${esc(r.t)}</td><td class="ev">${esc(r.ev)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No stamps yet for '+esc(p)+'. Press Start on a step.</td></tr>';
+  const ids=[...new Set(LOG.map(r=>r.pid))];
+  $('plist').innerHTML=ids.length?ids.map(id=>{const r=rowsOf(id),a=new Date(r[0].d),b=new Date(r[r.length-1].d);
+    return `<div class="prow"><b>${esc(id)}</b><span class="num">${ymd(a)} · ${hms(a)}–${hms(b)} · ${r.length} stamps</span><button data-dl="${esc(id)}">Download .csv</button></div>`}).join(''):'<div class="empty">Recorded participants will be listed here.</div>';
+}
+function logText(sep,R){
+  const q=v=>sep===','&&/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':String(v).replace(/\t/g,' ');
+  const rows=[['participant','date','time','epoch_ms','step_no','phase','step','event']].concat(R.map(r=>{const d=new Date(r.d);return [r.pid,ymd(d),hms(d),r.d,r.n,r.ph,r.t,r.ev]}));
+  return rows.map(r=>r.map(q).join(sep)).join('\n');
+}
+async function copyLog(sep){
+  const R=rowsOf(pidNow());
+  if(!R.length){msg('Nothing to copy yet');return}
+  try{await navigator.clipboard.writeText(logText(sep,R));msg('Copied '+R.length+' rows')}
+  catch(e){msg('Copy blocked, select the table and copy by hand')}
+}
+let DL=null;
+try{if(window.claude&&typeof claude.use==='function')claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(e){}
+const safe=s=>String(s).replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,40)||'unlabelled';
+async function saveCsv(R,label){
+  if(!R.length){msg('Nothing recorded yet');return}
+  const name='BFR_HDT_V2_timestamps_'+safe(label)+'_'+ymd(new Date(R[0].d))+'.csv',text='\ufeff'+logText(',',R);
+  if(DL){
+    try{await DL.save({filename:name,data:text});msg('Saved '+name,4000);return}
+    catch(e){const c=e&&e.code;if(c==='declined'){msg('Download cancelled');return}if(c==='rate_limited'){msg('Another download is waiting, try again in a moment');return}if(c==='host_unavailable'){msg('This app cannot save files, open the page in a browser or use Copy as CSV',5000);return}}
+  }
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);msg('Downloading '+name+'. If nothing appears, use Copy as CSV',5000)}
+  catch(e){msg('Download blocked here, use Copy as CSV',5000)}
+}
+function start(){if(!visit0){visit0=Date.now()}wake();const s=S[cur];run=true;stamp(begun?'resume':'start');begun=true;if(s.sec)endAt=Date.now()+remain*1000;else swStart=Date.now();beep(1,660);render()}
+function pause(){const s=S[cur];if(s.sec)remain=(endAt-Date.now())/1000;else swAcc+=(Date.now()-swStart)/1000;run=false;stamp('pause');render()}
+function next(){if(begun)stamp('end');done.add(cur);if(cur<S.length-1){const n=S[cur+1];load(cur+1,$('oAuto').checked&&n.sec>0)}else{run=false;render()}}
+
+function render(){
+  const s=S[cur],now=Date.now();
+  if(s.sec){
+    if(run)remain=(endAt-now)/1000;
+    const over=remain<0;
+    $('cTime').textContent=(over?'+':'')+fmt(Math.abs(remain));
+    $('cTime').className='big num'+(over?' over':run?'':' idle');
+    $('cBar').style.width=Math.min(100,100*(1-Math.max(0,remain)/s.sec))+'%';
+    $('cSub').textContent=over?'Time is up, move on when ready':run?'Ends '+new Date(endAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Ready';
+    if(run&&s.warn&&!warned&&remain<=s.warn){warned=true;beep(2,990)}
+    if(run&&!ended&&remain<=0){ended=true;stamp('timer at zero');beep(3,880)}
+  }else{
+    const t=swAcc+(run?(now-swStart)/1000:0);
+    $('cTime').textContent=fmt(t);$('cTime').className='big num'+(run?'':' idle');
+    $('cBar').style.width='0%';$('cSub').textContent=run?'Stopwatch running':'Untimed step, stopwatch available';
+  }
+  if(s.warn&&s.sec&&remain<=s.warn&&remain>0&&run)$('cSub').textContent='Final minute: keep this SmO₂ value';
+  $('bGo').textContent=run?'Pause':'Start';
+  $('bBack').disabled=cur===0;
+  const bp=$('bpAlert');
+  if(bp0!==null){const e=(now-bp0)/1000,k=Math.floor(e/300);if(k>bpLast){bpLast=k;beep(2,520)}const nx=300-(e%300);bp.textContent=(nx>285?'Measure BP now · ':'Head-down: next BP in ')+fmt(nx);bp.classList.add('on')}else bp.classList.remove('on');
+  if(visit0){$('sElapsed').textContent=fmt((now-visit0)/1000);const end=new Date(now+remainingPlan()*1000);$('sEnd').textContent=end.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+  renderList();
+}
+let lastList='';
+function renderList(){
+  let g='',h='';
+  S.forEach((s,i)=>{if(s.ph!==g){g=s.ph;h+='<div class="grp">'+g+'</div>'}
+    h+=`<button class="st${i===cur?' cur':''}${done.has(i)&&i!==cur?' done':''}" data-i="${i}"><span class="d num">${s.sec?fmt(s.sec):'—'}</span><span class="t">${s.t}</span><span class="k">${i===cur?'now':''}</span></button>`});
+  if(h!==lastList){$('list').innerHTML=h;lastList=h}
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;const i=+b.dataset.i;if(begun&&i!==cur)stamp('end');for(let j=0;j<i;j++)done.add(j);load(i,false)});
+$('bGo').onclick=()=>run?pause():start();
+$('bNext').onclick=next;
+$('bBack').onclick=()=>{if(begun)stamp('end');done.delete(cur-1);load(cur-1,false)};
+$('bPlus').onclick=()=>{if(run)endAt+=60000;else remain+=60;ended=remain<=0;render()};
+$('bReset').onclick=()=>load(cur,false);
+$('bMark').onclick=()=>{stamp('manual stamp');const m=$('logMsg');m.textContent='Stamped '+hms(new Date());setTimeout(()=>m.textContent='',2500)};
+$('bCopy').onclick=()=>copyLog(',');
+$('bCopyT').onclick=()=>copyLog('\t');
+$('bDl').onclick=()=>saveCsv(rowsOf(pidNow()),pidNow());
+$('bDlAll').onclick=()=>saveCsv(LOG.slice(),'all_participants');
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-dl]');if(b){const id=b.dataset.dl;saveCsv(rowsOf(id),id)}});
+$('pid').addEventListener('input',()=>{persist();renderLog()});
+let clrArm=0;
+$('bClear').onclick=()=>{
+  if(!LOG.length){msg('Nothing saved');return}
+  if(Date.now()-clrArm>4000){clrArm=Date.now();$('bClear').textContent='Deletes every participant, tap again';setTimeout(()=>{$('bClear').textContent='Clear all saved logs'},4000);return}
+  clrArm=0;$('bClear').textContent='Clear all saved logs';LOG=[];persist();renderLog();msg('All logs cleared')};
+$('bNew').onclick=()=>{
+  if(begun)stamp('end');$('pid').value='';persist();renderLog();$('pid').focus();done.clear();visit0=0;bp0=null;$('sElapsed').textContent='0:00';$('sEnd').textContent='–';load(0,false)};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('bGo').click()}if(e.key==='ArrowRight')next()});
+renderLog();
+load(0,false);
+setInterval(render,250);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFR-HDT Visit 2 Moxy summary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical analysis bench, exact and quiet
+   IDEA: the lab's data-reduction sheet: two raw files in, one CRF-shaped table out
+   PICTURE: per-angle SmO2 traces with the five analysis windows banded behind them
+   COLOUR and TYPE: white or deep ink, timer orange as accent, five muted window tints; IBM Plex Sans, tabular digits
+   LAYOUT: load files, then QC, the v2_aop rows, window table, traces, exports */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--card:light-dark(#f4f4f2,#171b22);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#dcdcd8,#2a303a);--acc:light-dark(#d9480f,#ff7a3d);--accsoft:light-dark(#fff0e8,#2b1a12);--red:light-dark(#c92a2a,#ff6b6b);--ok:light-dark(#1c6e4f,#5fd3a3);
+--w1:light-dark(#dbe4f3,#24324a);--w2:light-dark(#ffe3cc,#4a2e18);--w3:light-dark(#e6e6e2,#2c3038);--w4:light-dark(#f8d4d4,#4a2222);--w5:light-dark(#d3ece7,#1d3b36)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 56px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 8px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:14px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Visit 2 · Moxy SmO₂ by analysis window</h1>
+  <p class="mute">BFR-HDT (HE691576) · joins the timer log with the Moxy export and fills the SmO₂ columns of the <b>v2_aop</b> sheet. Files are read in this browser only and nothing is uploaded.</p>
+</header>
+
+<style>
+.load{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.drop{background:var(--card);border-radius:14px;padding:16px;border:2px dashed transparent}
+.drop.over{border-color:var(--acc)}
+.drop b{display:block;font-size:17px}
+.drop input{width:100%;margin-top:10px;padding:8px;min-height:44px}
+.drop .st{font-size:14px;margin-top:6px;color:var(--mute)}
+.drop .st.ok{color:var(--ok)}.drop .st.bad{color:var(--red)}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px;align-items:end}
+.set label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.set select,.set input{width:100%}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:20px;min-height:20px}
+</style>
+<section class="load">
+  <div class="drop" id="dTimer"><b>1. Timer log (.csv)</b><span class="mute">From the Visit 2 timer, one participant or all</span><input type="file" id="fTimer" accept=".csv,text/csv"><div class="st" id="sTimer">No file yet</div></div>
+  <div class="drop" id="dMoxy"><b>2. Moxy export (.csv)</b><span class="mute">The raw file from the Moxy monitor</span><input type="file" id="fMoxy" accept=".csv,text/csv"><div class="st" id="sMoxy">No file yet</div></div>
+</section>
+<section class="set">
+  <div><label for="selP">Participant in timer log</label><select id="selP"></select></div>
+  <div><label for="outId">participant_id for output</label><input id="outId" placeholder="BFR-HDT-01"></div>
+  <div><label for="selCol">SmO₂ column</label><select id="selCol"></select></div>
+  <div><label for="offset">Moxy clock minus phone clock (s)</label><input id="offset" type="number" step="1" value="0" inputmode="numeric"></div>
+  <label class="chk"><input type="checkbox" id="zeros" checked> Treat SmO₂ = 0 as dropout</label>
+</section>
+
+<style>
+.qc{margin-top:18px;border-radius:14px;padding:12px 16px;background:var(--card);display:none}
+.qc.on{display:block}
+.qc ul{margin:4px 0 0;padding-left:20px}.qc li{margin:2px 0;font-size:15px}
+.qc .bad{color:var(--red)}.qc .ok{color:var(--ok)}
+</style>
+<section class="qc" id="qc" aria-live="polite"></section>
+
+<div id="out" hidden>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}
+#msg{font-size:14px;color:var(--ok);align-self:center}
+.def{font-size:14px;color:var(--mute);margin:4px 0 10px}
+.def b{color:var(--ink);font-weight:600}
+</style>
+<h2>v2_aop rows for the data template</h2>
+<p class="def">Same columns and order as <b>BFR_HDT_v2_aop.csv</b>. Filled here: stab_start_time, inflate_time, deflate_time and the five SmO₂ columns, by the template's definitions. <b>Rest</b> is the mean of the last 60 s before AOP. <b>Final min</b> is the mean of the last 60 s at 60%. <b>Nadir</b> is the lowest 5-s rolling mean during 60%. <b>Reox ½</b> is the time from deflation to 50% recovery from nadir to rest. AOP, HR, SpO₂ and stop criteria stay blank for the paper CRF values.</p>
+<div class="bar">
+  <button class="pri" id="bAop">Download v2_aop .csv</button>
+  <button id="bBlock">Copy SmO₂ block for the workbook</button>
+  <span id="msg" role="status"></span>
+</div>
+<div class="scroll"><table id="tAop"></table></div>
+
+<h2>Analysis windows by angle</h2>
+<p class="def">Per angle: <b>pre-AOP 2 min</b> is the 2 min before AOP started, whatever the stabilisation length. Then <b>AOP</b> measurement, <b>rest</b> before inflation, <b>60% AOP</b> hold, and <b>post 2 min</b> after deflation. Boundaries come from the logged start and end of each step; when a step was redone, the last attempt is used.</p>
+<div class="bar">
+  <button class="pri" id="bWin">Download windows summary .csv</button>
+  <button id="bSam">Download window samples .csv</button>
+</div>
+<div class="scroll"><table id="tWin"></table></div>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0 10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:14px}
+.ch{background:var(--card);border-radius:14px;padding:12px}
+.ch h3{margin:0 0 4px;font-size:16px}
+.ch .fig{position:relative;height:220px}
+.ch .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.ch p{font-size:13px;color:var(--mute);margin:4px 0 0}
+</style>
+<h2>SmO₂ traces</h2>
+<div class="legend" id="legend"></div>
+<div class="charts" id="charts"></div>
+
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const p2=n=>String(n).padStart(2,'0');
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hms=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const r1=v=>v==null||!isFinite(v)?'':(Math.round(v*10)/10).toString();
+const ANG=[45,22.5,9.5,0,-6];
+const WIN=[['pre','Pre-AOP 2 min','--w1'],['aop','AOP measurement','--w2'],['rest','Rest before 60%','--w3'],['cuff','60% AOP hold','--w4'],['post','Post 2 min','--w5']];
+const AOPCOLS=['participant_id','angle_order','angle_deg','gz_g','stab_start_time','aop1_mmhg','aop2_mmhg','aop3_mmhg','aop_mean_mmhg','aop_range_mmhg','cuff60_calc_mmhg','cuff60_applied_mmhg','inflate_time','deflate_time','hr_bpm','spo2_pct','smo2_rest_pct','smo2_final_min_pct','smo2_nadir_pct','time_to_nadir_s','reox_half_time_s','stop_criteria_met','notes'];
+
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()!==''));
+}
+const localMs=(date,time)=>{const[y,m,d]=date.split('-').map(Number),[h,mi,s]=time.split(':').map(Number);return new Date(y,m-1,d,h,mi,s||0).getTime()};
+
+function parseTimer(text){
+  const R=parseCSV(text);if(!R.length)throw new Error('Empty file');
+  const H=R[0].map(s=>s.trim().toLowerCase()),ix=n=>H.indexOf(n);
+  for(const n of['date','time','phase','step','event'])if(ix(n)<0)throw new Error('Missing column "'+n+'". Is this the timer log?');
+  return R.slice(1).map(r=>({pid:ix('participant')>=0?(r[ix('participant')]||'').trim()||'(no code)':'(no code)',date:r[ix('date')].trim(),time:r[ix('time')].trim(),
+    t:localMs(r[ix('date')].trim(),r[ix('time')].trim()),ord:ix('epoch_ms')>=0?+r[ix('epoch_ms')]:0,ph:r[ix('phase')]||'',step:r[ix('step')]||'',ev:(r[ix('event')]||'').trim()})).filter(r=>isFinite(r.t));
+}
+function parseMoxy(text){
+  const L=text.replace(/^﻿/,'').split(/\r?\n/),hi=L.findIndex(l=>/^\s*mm-dd\s*,/i.test(l));
+  if(hi<0)throw new Error('No "mm-dd,hh:mm:ss" header found. Is this the Moxy export?');
+  const H=L[hi].split(',').map(s=>s.trim()),cols=H.slice(2),rows=[];let skipped=0;
+  for(const l of L.slice(hi+1)){const p=l.split(',').map(s=>s.trim());
+    if(p.length<H.length||!/^\d{1,2}-\d{1,2}$/.test(p[0])||!/^\d{1,2}:\d{2}:\d{2}$/.test(p[1])){if(l.trim())skipped++;continue}
+    const v={};cols.forEach((c,i)=>v[c]=p[i+2]===''?NaN:+p[i+2]);rows.push({md:p[0],hms:p[1],v})}
+  return {cols,rows,skipped};
+}
+
+const KIND=[['stab',/stabilisation/i],['aop',/AOP by Doppler/i],['rest',/Rest before passive/i],['cuff',/Cuff at 60%/i],['recov',/Deflate, recovery/i]];
+function angleSteps(rows){
+  const out={};
+  rows.forEach((r,i)=>{const m=/Angle (\d) of 5/.exec(r.ph);if(!m||r.ev!=='start')return;
+    const k=KIND.find(([,re])=>re.test(r.step));if(!k)return;
+    let end=null;for(let j=i+1;j<rows.length;j++){const s=rows[j];
+      if(s.step===r.step&&(s.ev==='end'||s.ev==='start')){end=s.ev==='end'?s.t:null;break}
+      if(s.ev==='start'){end=s.t;break}}
+    const key=m[1]+'|'+k[0];out[key]={start:r.t,end,tries:(out[key]?.tries||0)+1}});
+  return out;
+}
+
+let T=null,M=null,DL=null,RES=null;
+try{if(window.claude&&typeof claude.use==='function')claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch(e){}
+
+function stats(a){const n=a.length;if(!n)return{n:0};const m=a.reduce((s,x)=>s+x,0)/n,sd=n>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(n-1)):NaN;return{n,mean:m,sd,min:Math.min(...a),max:Math.max(...a)}}
+
+function compute(){
+  const qc=[];
+  if(!T||!M){RES=null;return show(qc)}
+  const pid=$('selP').value,rows=T.filter(r=>r.pid===pid).sort((a,b)=>a.t-b.t||a.ord-b.ord);
+  if(!rows.length){RES=null;return show(qc)}
+  const day=rows[0].date,[Y]=day.split('-').map(Number),offs=(+$('offset').value||0)*1000,col=$('selCol').value,thbCol=M.cols.find(c=>/thb/i.test(c)),dropZero=$('zeros').checked;
+  let wrongDay=0,zeros=0,dup=0;const seen=new Set(),S=[];
+  const dayMD=+day.split('-')[1]+'-'+(+day.split('-')[2]);
+  for(const r of M.rows){const [mo,da]=r.md.split('-').map(Number);if(mo+'-'+da!==dayMD){wrongDay++;continue}
+    const [h,mi,s]=r.hms.split(':').map(Number),t=new Date(Y,mo-1,da,h,mi,s).getTime()-offs;
+    if(seen.has(t)){dup++;continue}seen.add(t);
+    let v=r.v[col];if(dropZero&&v===0){zeros++;v=NaN}
+    S.push({t,v,thb:thbCol?r.v[thbCol]:NaN,raw:r.v})}
+  S.sort((a,b)=>a.t-b.t);
+  const V=S.filter(s=>isFinite(s.v));
+  for(let i=0,j=0,sum=0;i<V.length;i++){sum+=V[i].v;while(V[j].t<=V[i].t-5000){sum-=V[j].v;j++}V[i].r5=sum/(i-j+1)}
+  const steps=angleSteps(rows);
+  const tMin=rows[0].t,tMax=rows[rows.length-1].t,mMin=S.length?S[0].t:NaN,mMax=S.length?S[S.length-1].t:NaN;
+  qc.push(['ok',`Timer: ${pid}, ${day}, ${hms(tMin)}–${hms(tMax)}`]);
+  qc.push(['ok',`Moxy on that day: ${S.length} samples, ${S.length?hms(mMin)+'–'+hms(mMax):'none'}${offs?` (shifted ${-offs/1000} s)`:''}`]);
+  if(wrongDay)qc.push(['',`${wrongDay} Moxy row(s) dated another day were left out`]);
+  if(zeros)qc.push(['',`${zeros} SmO₂ zero reading(s) treated as dropouts`]);
+  if(dup)qc.push(['',`${dup} duplicate Moxy time(s) left out`]);
+  if(M.skipped)qc.push(['',`${M.skipped} unreadable Moxy line(s) skipped`]);
+  if(!S.length||mMax<tMin||mMin>tMax)qc.push(['bad','The Moxy recording does not overlap the timer log for this participant. Check the files, the date and the clock offset.']);
+  const dt=[];for(let i=1;i<S.length;i++)dt.push(S[i].t-S[i-1].t);dt.sort((a,b)=>a-b);const step=dt.length?dt[dt.length>>1]:2000;
+  const A=[];
+  ANG.forEach((deg,ai)=>{
+    const g=k=>steps[(ai+1)+'|'+k],st=g('stab'),ao=g('aop'),re=g('rest'),cu=g('cuff'),rc=g('recov'),flags=[];
+    const row={angle_order:ai+1,deg,flags,st,ao,re,cu,rc,win:{}};
+    if(!ao||!cu){flags.push(!ao?'AOP step not logged':'60% step not logged');A.push(row);return}
+    const aopEnd=ao.end??re?.start,restS=re?.start,restE=re?.end??cu.start,cuE=cu.end??rc?.start;
+    if(cuE==null){flags.push('60% end not logged');A.push(row);return}
+    const W={pre:[ao.start-120000,ao.start],aop:[ao.start,aopEnd],rest:[restS,restE],cuff:[cu.start,cuE],post:[cuE,cuE+120000]};
+    if(st&&ao.start-st.start<120000)flags.push('stabilisation under 2 min, pre-AOP window starts before the tilt');
+    if(rc&&rc.end&&rc.end-cuE<120000)flags.push('recovery under 2 min, post window runs into the next step');
+    for(const k of ['aop','rest','cuff','post'])if(Object.values(steps).length&&(['aop','rest','cuff'].includes(k))&&(g(k)?.tries||0)>1)flags.push(`${k} step started ${g(k).tries} times, last used`);
+    for(const [k] of WIN){const w=W[k];if(w[0]==null||w[1]==null||w[1]<=w[0]){row.win[k]={a:w[0],b:w[1],n:0,exp:0};continue}
+      const pts=V.filter(s=>s.t>=w[0]&&s.t<w[1]),s=stats(pts.map(p=>p.v)),th=stats(pts.map(p=>p.thb).filter(isFinite)),exp=Math.round((w[1]-w[0])/step);
+      row.win[k]={a:w[0],b:w[1],...s,thb:th.mean,exp,cov:exp?100*s.n/exp:NaN,pts}}
+    const rest=stats(V.filter(s=>s.t>=ao.start-60000&&s.t<ao.start).map(p=>p.v)).mean;
+    const fin=stats(V.filter(s=>s.t>=cuE-60000&&s.t<cuE).map(p=>p.v)).mean;
+    const cw=V.filter(s=>s.t>=cu.start&&s.t<cuE);let nad=null;for(const p of cw)if(!nad||p.r5<nad.r5)nad=p;
+    let half=null;
+    if(nad&&isFinite(rest)&&rest>nad.r5){const target=nad.r5+.5*(rest-nad.r5),lim=Math.max(cuE+120000,rc?.end??0);const hit=V.find(s=>s.t>=cuE&&s.t<=lim&&s.r5>=target);half=hit?(hit.t-cuE)/1000:null;if(!hit)flags.push('50% reoxygenation not reached in the recovery period')}
+    Object.assign(row,{rest,fin,nadir:nad?.r5,ttn:nad?(nad.t-cu.start)/1000:null,half,W,cuE});
+    for(const [k,lab] of WIN){const w=row.win[k];if(w.exp&&w.cov<80)flags.push(`${lab}: ${Math.round(w.cov)}% of expected samples`)}
+    A.push(row)});
+  const missing=A.filter(a=>!a.W).length;
+  qc.push([missing?'bad':'ok',missing?`${5-missing} of 5 angles could be analysed`:'All 5 angles analysed']);
+  RES={pid,out:$('outId').value.trim()||pid,day,A,S,V,col};
+  show(qc);
+}
+
+function aopRows(){
+  return RES.A.map(a=>{const o=Object.fromEntries(AOPCOLS.map(c=>[c,'']));
+    Object.assign(o,{participant_id:RES.out,angle_order:a.angle_order,angle_deg:a.deg,stab_start_time:a.st?hm(a.st.start):'',inflate_time:a.cu?hms(a.cu.start):'',deflate_time:a.cuE?hms(a.cuE):'',
+      smo2_rest_pct:r1(a.rest),smo2_final_min_pct:r1(a.fin),smo2_nadir_pct:r1(a.nadir),time_to_nadir_s:r1(a.ttn),reox_half_time_s:r1(a.half),notes:a.flags.length?'auto: '+a.flags.join('; '):''});return o});
+}
+function winRows(){
+  const out=[];RES.A.forEach(a=>WIN.forEach(([k,lab])=>{const w=a.win[k]||{};out.push({participant_id:RES.out,angle_order:a.angle_order,angle_deg:a.deg,window:k,window_label:lab,
+    start_time:w.a!=null?hms(w.a):'',end_time:w.b!=null?hms(w.b):'',duration_s:w.a!=null&&w.b!=null?Math.round((w.b-w.a)/1000):'',n_samples:w.n??'',expected_samples:w.exp??'',coverage_pct:w.exp?Math.round(w.cov):'',
+    smo2_mean:r1(w.mean),smo2_sd:r1(w.sd),smo2_min:r1(w.min),smo2_max:r1(w.max),thb_mean:w.thb!=null&&isFinite(w.thb)?(Math.round(w.thb*100)/100).toString():'',smo2_column:RES.col})}));return out;
+}
+function sampleRows(){
+  const out=[];RES.A.forEach(a=>WIN.forEach(([k])=>{const w=a.win[k];if(!w||!w.pts)return;w.pts.forEach(p=>{const o={participant_id:RES.out,angle_order:a.angle_order,angle_deg:a.deg,window:k,clock_time:hms(p.t),t_in_window_s:Math.round((p.t-w.a)/1000),t_from_inflation_s:Math.round((p.t-a.cu.start)/1000)};
+    for(const c of M.cols)o[c.toLowerCase().replace(/[^a-z0-9]+/g,'_')]=isFinite(p.raw[c])?p.raw[c]:'';o.smo2_used=r1(p.v);out.push(o)})}));return out;
+}
+const toCSV=(rows,cols)=>{cols=cols||Object.keys(rows[0]||{});const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);return '﻿'+[cols.join(',')].concat(rows.map(r=>cols.map(c=>q(r[c]??'')).join(','))).join('\n')};
+function msg(t,ms=3500){$('msg').textContent=t;clearTimeout(msg.h);msg.h=setTimeout(()=>$('msg').textContent='',ms)}
+const safe=s=>String(s).replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,40)||'participant';
+async function save(name,text){
+  if(DL){try{await DL.save({filename:name,data:text});msg('Saved '+name);return}catch(e){const c=e&&e.code;if(c==='declined'){msg('Download cancelled');return}if(c==='rate_limited'){msg('Another download is waiting, try again');return}if(c==='host_unavailable'){msg('This app cannot save files, open the page in a browser');return}}}
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);msg('Downloading '+name)}catch(e){msg('Download blocked here')}
+}
+
+function show(qc){
+  $('qc').classList.toggle('on',qc.length>0);
+  $('qc').innerHTML=qc.length?'<b>Checks</b><ul>'+qc.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')+'</ul>':'';
+  $('out').hidden=!RES;if(!RES)return;
+  const ar=aopRows(),showCols=['angle_deg','stab_start_time','inflate_time','deflate_time','smo2_rest_pct','smo2_final_min_pct','smo2_nadir_pct','time_to_nadir_s','reox_half_time_s','notes'];
+  const lab={angle_deg:'Angle',stab_start_time:'Stab start',inflate_time:'Inflate',deflate_time:'Deflate',smo2_rest_pct:'Rest %',smo2_final_min_pct:'Final min %',smo2_nadir_pct:'Nadir %',time_to_nadir_s:'To nadir s',reox_half_time_s:'Reox ½ s',notes:'Notes'};
+  $('tAop').innerHTML='<thead><tr>'+showCols.map(c=>`<th>${lab[c]}</th>`).join('')+'</tr></thead><tbody>'+ar.map(r=>'<tr>'+showCols.map(c=>`<td class="${c==='notes'?'':'n'}">${c==='angle_deg'?(r[c]>0?'+':r[c]<0?'−':'')+Math.abs(r[c])+'°':esc(r[c])}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  const wr=winRows();
+  $('tWin').innerHTML='<thead><tr><th>Angle</th><th>Window</th><th>Start</th><th>End</th><th>Dur s</th><th>n / exp</th><th>Mean</th><th>SD</th><th>Min</th><th>Max</th><th>THb</th></tr></thead><tbody>'+
+    wr.map((r,i)=>`<tr${i%5===0?' style="border-top:2px solid var(--line)"':''}><td>${i%5===0?(r.angle_deg>0?'+':r.angle_deg<0?'−':'')+Math.abs(r.angle_deg)+'°':''}</td><td>${r.window_label}</td><td class="n">${r.start_time}</td><td class="n">${r.end_time}</td><td class="n">${r.duration_s}</td><td class="n">${r.n_samples}${r.expected_samples!==''?' / '+r.expected_samples:''}</td><td class="n">${r.smo2_mean}</td><td class="n">${r.smo2_sd}</td><td class="n">${r.smo2_min}</td><td class="n">${r.smo2_max}</td><td class="n">${r.thb_mean}</td></tr>`).join('')+'</tbody>';
+  $('legend').innerHTML=WIN.map(([,l,c])=>`<span><i style="background:var(${c})"></i>${l}</span>`).join('')+'<span><i style="background:var(--acc);height:3px;vertical-align:4px"></i>SmO₂</span>';
+  $('charts').innerHTML=RES.A.map((a,i)=>`<div class="ch"><h3>${(a.deg>0?'+':a.deg<0?'−':'')+Math.abs(a.deg)}°</h3><div class="fig"><svg id="sv${i}" role="img" aria-label="SmO2 trace at ${a.deg} degrees"></svg></div><p>${a.W?`Rest ${r1(a.rest)}% · nadir ${r1(a.nadir)}% at ${r1(a.ttn)} s · reox ½ ${a.half!=null?r1(a.half)+' s':'not reached'}`:esc(a.flags.join('; '))}</p></div>`).join('');
+  RES.A.forEach((a,i)=>{const s=$('sv'+i);const draw=()=>drawChart(s,a);draw();new ResizeObserver(draw).observe(s)});
+}
+function drawChart(s,a){
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  if(!a.W){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">No windows</text>`;return}
+  const L=34,Rp=8,Tp=8,B=24,x0=a.W.pre[0],x1=a.W.post[1],sx=t=>L+(t-x0)/(x1-x0)*(W-L-Rp),sy=v=>Tp+(1-v/100)*(H-Tp-B);
+  let h='';
+  WIN.forEach(([k,,c])=>{const w=a.W[k];if(w[0]==null||w[1]==null||w[1]<=w[0])return;h+=`<rect x="${sx(w[0])}" y="${Tp}" width="${Math.max(1,sx(w[1])-sx(w[0]))}" height="${H-Tp-B}" fill="var(${c})"/>`});
+  [0,25,50,75,100].forEach(v=>{h+=`<line x1="${L}" x2="${W-Rp}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}</text>`});
+  const pts=RES.V.filter(p=>p.t>=x0&&p.t<=x1);
+  let d='',prev=null;pts.forEach(p=>{d+=(prev&&p.t-prev.t>10000?'M':d?'L':'M')+sx(p.t).toFixed(1)+','+sy(p.v).toFixed(1);prev=p});
+  if(isFinite(a.rest))h+=`<line x1="${L}" x2="${W-Rp}" y1="${sy(a.rest)}" y2="${sy(a.rest)}" stroke="var(--ink)" stroke-dasharray="4 4" stroke-width="1" opacity=".6"/>`;
+  h+=`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>`;
+  const nad=RES.V.find(p=>p.t>=a.W.cuff[0]&&p.t<a.W.cuff[1]&&p.r5===a.nadir);
+  if(nad)h+=`<circle cx="${sx(nad.t)}" cy="${sy(nad.r5)}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
+  const mins=Math.ceil((x1-x0)/60000);for(let m=0;m<=mins;m+=W<520?3:2){const t=x0+m*60000;if(t>x1)break;h+=`<text x="${sx(t)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${m}′</text>`}
+  s.innerHTML=h;
+}
+
+function readFile(inp,cb){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(String(r.result),f.name);r.readAsText(f)}
+function loadTimer(text,name){
+  try{T=parseTimer(text);const ids=[...new Set(T.map(r=>r.pid))];$('selP').innerHTML=ids.map(i=>`<option>${esc(i)}</option>`).join('');
+    $('outId').value=ids[0]&&ids[0]!=='(no code)'?ids[0]:'';$('sTimer').textContent=`${name}: ${T.length} stamps, ${ids.length} participant(s)`;$('sTimer').className='st ok'}
+  catch(e){T=null;$('sTimer').textContent=e.message;$('sTimer').className='st bad'}compute()}
+function loadMoxy(text,name){
+  try{M=parseMoxy(text);const sm=M.cols.filter(c=>/smo2/i.test(c));$('selCol').innerHTML=(sm.length?sm:M.cols).map(c=>`<option>${esc(c)}</option>`).join('');
+    $('sMoxy').textContent=`${name}: ${M.rows.length} samples, columns ${M.cols.join(', ')}`;$('sMoxy').className='st ok'}
+  catch(e){M=null;$('sMoxy').textContent=e.message;$('sMoxy').className='st bad'}compute()}
+$('fTimer').onchange=()=>readFile($('fTimer'),loadTimer);
+$('fMoxy').onchange=()=>readFile($('fMoxy'),loadMoxy);
+for(const [d,inp,fn] of [['dTimer','fTimer',loadTimer],['dMoxy','fMoxy',loadMoxy]]){const el=$(d);
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});el.addEventListener('dragleave',()=>el.classList.remove('over'));
+  el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const f=e.dataTransfer.files[0];if(f){const r=new FileReader();r.onload=()=>fn(String(r.result),f.name);r.readAsText(f)}})}
+$('selP').onchange=()=>{const v=$('selP').value;$('outId').value=v!=='(no code)'?v:'';compute()};
+for(const id of ['outId','selCol','offset','zeros'])$(id).addEventListener(id==='outId'||id==='offset'?'input':'change',compute);
+$('bAop').onclick=()=>save(`BFR_HDT_v2_aop_${safe(RES.out)}.csv`,toCSV(aopRows(),AOPCOLS));
+$('bWin').onclick=()=>save(`BFR_HDT_v2_nirs_windows_${safe(RES.out)}.csv`,toCSV(winRows()));
+$('bSam').onclick=()=>{const s=sampleRows();if(!s.length){msg('No samples in the windows');return}save(`BFR_HDT_v2_nirs_samples_${safe(RES.out)}.csv`,toCSV(s))};
+$('bBlock').onclick=async()=>{const k=['smo2_rest_pct','smo2_final_min_pct','smo2_nadir_pct','time_to_nadir_s','reox_half_time_s'];
+  const t=aopRows().map(r=>k.map(c=>r[c]).join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);msg('Copied. Paste at smo2_rest_pct in the participant\'s +45° row')}catch(e){msg('Copy blocked here')}};
+window.__v2=()=>({T,M,RES,compute,loadTimer,loadMoxy,aopRows,winRows,sampleRows});
+}
+</script>
+</body>
+</html>

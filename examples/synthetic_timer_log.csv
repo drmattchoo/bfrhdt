@@ -1,0 +1,53 @@
+participant,date,time,epoch_ms,step_no,phase,step,event
+BFR-HDT-01,2026-12-06,16:20:00,1796548800000,5,Angle 1 of 5 · +45°,"Tilt to +45°, cardiovascular stabilisation",start
+BFR-HDT-01,2026-12-06,16:32:00,1796549520000,5,Angle 1 of 5 · +45°,"Tilt to +45°, cardiovascular stabilisation",end
+BFR-HDT-01,2026-12-06,16:32:00,1796549520000,6,Angle 1 of 5 · +45°,+45° · AOP by Doppler,start
+BFR-HDT-01,2026-12-06,16:33:15,1796549595000,6,Angle 1 of 5 · +45°,+45° · AOP by Doppler,end
+BFR-HDT-01,2026-12-06,16:33:15,1796549595000,7,Angle 1 of 5 · +45°,+45° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,16:35:15,1796549715000,7,Angle 1 of 5 · +45°,+45° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,16:35:15,1796549715000,8,Angle 1 of 5 · +45°,"+45° · Cuff at 60% AOP, hold",start
+BFR-HDT-01,2026-12-06,16:38:15,1796549895000,8,Angle 1 of 5 · +45°,"+45° · Cuff at 60% AOP, hold",end
+BFR-HDT-01,2026-12-06,16:38:15,1796549895000,9,Angle 1 of 5 · +45°,"+45° · Deflate, recovery",start
+BFR-HDT-01,2026-12-06,16:43:15,1796550195000,9,Angle 1 of 5 · +45°,"+45° · Deflate, recovery",end
+BFR-HDT-01,2026-12-06,16:43:15,1796550195000,10,Angle 2 of 5 · +22.5°,"Tilt to +22.5°, cardiovascular stabilisation",start
+BFR-HDT-01,2026-12-06,16:55:15,1796550915000,10,Angle 2 of 5 · +22.5°,"Tilt to +22.5°, cardiovascular stabilisation",end
+BFR-HDT-01,2026-12-06,16:55:15,1796550915000,11,Angle 2 of 5 · +22.5°,+22.5° · AOP by Doppler,start
+BFR-HDT-01,2026-12-06,16:56:30,1796550990000,11,Angle 2 of 5 · +22.5°,+22.5° · AOP by Doppler,end
+BFR-HDT-01,2026-12-06,16:56:30,1796550990000,12,Angle 2 of 5 · +22.5°,+22.5° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,16:56:50,1796551010000,12,Angle 2 of 5 · +22.5°,+22.5° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,16:56:55,1796551015000,12,Angle 2 of 5 · +22.5°,+22.5° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,16:58:55,1796551135000,12,Angle 2 of 5 · +22.5°,+22.5° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,16:58:55,1796551135000,13,Angle 2 of 5 · +22.5°,"+22.5° · Cuff at 60% AOP, hold",start
+BFR-HDT-01,2026-12-06,17:01:55,1796551315000,13,Angle 2 of 5 · +22.5°,"+22.5° · Cuff at 60% AOP, hold",end
+BFR-HDT-01,2026-12-06,17:01:55,1796551315000,14,Angle 2 of 5 · +22.5°,"+22.5° · Deflate, recovery",start
+BFR-HDT-01,2026-12-06,17:06:55,1796551615000,14,Angle 2 of 5 · +22.5°,"+22.5° · Deflate, recovery",end
+BFR-HDT-01,2026-12-06,17:06:55,1796551615000,15,Angle 3 of 5 · +9.5°,"Tilt to +9.5°, cardiovascular stabilisation",start
+BFR-HDT-01,2026-12-06,17:18:55,1796552335000,15,Angle 3 of 5 · +9.5°,"Tilt to +9.5°, cardiovascular stabilisation",end
+BFR-HDT-01,2026-12-06,17:18:55,1796552335000,16,Angle 3 of 5 · +9.5°,+9.5° · AOP by Doppler,start
+BFR-HDT-01,2026-12-06,17:20:10,1796552410000,16,Angle 3 of 5 · +9.5°,+9.5° · AOP by Doppler,end
+BFR-HDT-01,2026-12-06,17:20:10,1796552410000,17,Angle 3 of 5 · +9.5°,+9.5° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,17:22:10,1796552530000,17,Angle 3 of 5 · +9.5°,+9.5° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,17:22:10,1796552530000,18,Angle 3 of 5 · +9.5°,"+9.5° · Cuff at 60% AOP, hold",start
+BFR-HDT-01,2026-12-06,17:25:10,1796552710000,18,Angle 3 of 5 · +9.5°,"+9.5° · Cuff at 60% AOP, hold",end
+BFR-HDT-01,2026-12-06,17:25:10,1796552710000,19,Angle 3 of 5 · +9.5°,"+9.5° · Deflate, recovery",start
+BFR-HDT-01,2026-12-06,17:30:10,1796553010000,19,Angle 3 of 5 · +9.5°,"+9.5° · Deflate, recovery",end
+BFR-HDT-01,2026-12-06,17:30:10,1796553010000,20,Angle 4 of 5 · 0°,"Tilt to 0°, cardiovascular stabilisation",start
+BFR-HDT-01,2026-12-06,17:42:10,1796553730000,20,Angle 4 of 5 · 0°,"Tilt to 0°, cardiovascular stabilisation",end
+BFR-HDT-01,2026-12-06,17:42:10,1796553730000,21,Angle 4 of 5 · 0°,0° · AOP by Doppler,start
+BFR-HDT-01,2026-12-06,17:43:25,1796553805000,21,Angle 4 of 5 · 0°,0° · AOP by Doppler,end
+BFR-HDT-01,2026-12-06,17:43:25,1796553805000,22,Angle 4 of 5 · 0°,0° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,17:45:25,1796553925000,22,Angle 4 of 5 · 0°,0° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,17:45:25,1796553925000,23,Angle 4 of 5 · 0°,"0° · Cuff at 60% AOP, hold",start
+BFR-HDT-01,2026-12-06,17:48:25,1796554105000,23,Angle 4 of 5 · 0°,"0° · Cuff at 60% AOP, hold",end
+BFR-HDT-01,2026-12-06,17:48:25,1796554105000,24,Angle 4 of 5 · 0°,"0° · Deflate, recovery",start
+BFR-HDT-01,2026-12-06,17:53:25,1796554405000,24,Angle 4 of 5 · 0°,"0° · Deflate, recovery",end
+BFR-HDT-01,2026-12-06,17:53:25,1796554405000,25,Angle 5 of 5 · −6°,"Tilt to −6°, cardiovascular stabilisation",start
+BFR-HDT-01,2026-12-06,18:05:25,1796555125000,25,Angle 5 of 5 · −6°,"Tilt to −6°, cardiovascular stabilisation",end
+BFR-HDT-01,2026-12-06,18:05:25,1796555125000,26,Angle 5 of 5 · −6°,−6° · AOP by Doppler,start
+BFR-HDT-01,2026-12-06,18:06:40,1796555200000,26,Angle 5 of 5 · −6°,−6° · AOP by Doppler,end
+BFR-HDT-01,2026-12-06,18:06:40,1796555200000,27,Angle 5 of 5 · −6°,−6° · Rest before passive inflation,start
+BFR-HDT-01,2026-12-06,18:08:40,1796555320000,27,Angle 5 of 5 · −6°,−6° · Rest before passive inflation,end
+BFR-HDT-01,2026-12-06,18:08:40,1796555320000,28,Angle 5 of 5 · −6°,"−6° · Cuff at 60% AOP, hold",start
+BFR-HDT-01,2026-12-06,18:11:40,1796555500000,28,Angle 5 of 5 · −6°,"−6° · Cuff at 60% AOP, hold",end
+BFR-HDT-01,2026-12-06,18:11:40,1796555500000,29,Angle 5 of 5 · −6°,"−6° · Deflate, recovery",start
+BFR-HDT-01,2026-12-06,18:16:40,1796555800000,29,Angle 5 of 5 · −6°,"−6° · Deflate, recovery",end
